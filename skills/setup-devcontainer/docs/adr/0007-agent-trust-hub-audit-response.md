@@ -168,3 +168,17 @@ synced, depending on `post-start.sh` block order (issue
 Directory and wipe nothing, matching Antigravity's fix above. The trust boundary this ADR describes
 is unchanged. The list of hardcoded wipe paths is now one: `~/.claude/skills`, the one directory
 `skills` actually dedicates to a single CLI.
+
+## Amendment (2026-12-15): Antigravity's skill-sync wipes again, at its new path
+
+`skills` 1.9.0 (2026-11-16) stopped treating `antigravity-cli` as a "universal" agent:
+`npx skills add ... -a antigravity-cli -g` now installs to `~/.gemini/config/skills`, a directory
+`agy` loads directly, instead of the Shared Skills Directory. The weekly
+`setup-devcontainer-skill-sync-drift` workflow caught this on its first run after the release.
+
+That directory belongs to `agy` alone, so the reason for wiping nothing (a shared directory another
+CLI's block also syncs into) no longer applies. `setup-antigravity-devcontainer` now wipes
+`rm -rf /home/vscode/.gemini/config/skills/*` before syncing, matching Claude Code's block. The list
+of hardcoded wipe paths is now two: `~/.claude/skills` and `~/.gemini/config/skills`. The trust
+boundary is unchanged. The Skills Link stays optional; it now only exposes skills other CLIs' syncs
+or manual installs put in the Shared Skills Directory.

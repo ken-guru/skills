@@ -9,6 +9,10 @@ name: Setup devcontainer skill-sync target drift
 # these skills — fails CI instead of silently surfacing as skills going
 # missing for a user (as happened for Antigravity, Codex and Copilot; see
 # issues #346, #347, #352).
+#
+# A failed scheduled run opens (or comments on) one tracking issue, since a
+# red scheduled run alone went unnoticed for a month after `skills` 1.9.0
+# moved antigravity-cli's install path.
 on:
   schedule:
     # Every Monday 06:00 UTC.
@@ -17,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: setup-devcontainer-skill-sync-drift-${{ github.workflow }}-${{ github.ref }}
@@ -30,12 +35,34 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 22
 
       - name: Run skill-sync target drift check
         run: skills/setup-devcontainer/scripts/check-skill-sync-targets.sh
+
+      - name: Open or update tracking issue on failure
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: "Skill-sync target drift: scheduled check failing"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          existing="$(gh issue list --state open --search "\"$ISSUE_TITLE\" in:title" \
+            --json number,title --jq '.[] | select(.title == env.ISSUE_TITLE) | .number' | head -n1)"
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Still failing: $RUN_URL"
+          else
+            body_file="$(mktemp)"
+            {
+              echo "The weekly skill-sync target drift check failed: $RUN_URL"
+              echo
+              echo "A CLI Skill's skill-sync wipe/sync target no longer matches where the \`skills\` CLI installs for its agent flag. Run \`skills/setup-devcontainer/scripts/check-skill-sync-targets.sh\` locally to see which one, then fix that skill's \`templates/post-start-block.sh\`."
+            } > "$body_file"
+            gh issue create --title "$ISSUE_TITLE" --body-file "$body_file"
+          fi
