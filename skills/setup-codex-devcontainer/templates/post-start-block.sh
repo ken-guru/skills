@@ -2,8 +2,8 @@
 # Codex skills are synced from the configured sources on every start, so
 # the skill set stays current with upstream. The `skills` CLI writes them to
 # the Shared Skills Directory (~/.agents/skills) for every "universal" agent,
-# `codex` included — the same directory Copilot's and Antigravity's
-# skill-sync also write into, so nothing here wipes it (a wipe from one
+# `codex` included — the same directory Copilot's skill-sync also
+# writes into, so nothing here wipes it (a wipe from one
 # CLI's block would delete skills another CLI's block just synced). A skill
 # removed upstream stays until it is deleted by hand. This lives inside the
 # shared config volume, so no separate volume is needed.

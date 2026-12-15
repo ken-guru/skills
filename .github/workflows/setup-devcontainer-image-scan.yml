@@ -6,6 +6,13 @@ name: Setup devcontainer image scan
 # one builds the pinned digest and scans it on a recurring cadence so a CVE
 # disclosed against an already-pinned, unchanged digest still surfaces over time
 # (see ADR-0004, skills/setup-devcontainer/docs/adr/0004-digest-pin-base-image-reject-docker-hardened-images.md).
+#
+# Reports, never gates: findings go to the repository's code scanning alerts
+# (Security tab) as SARIF, and the job stays green. The only fix for a CVE in
+# the pinned base image is the next upstream digest, which Dependabot already
+# proposes, so a red run had nothing new to act on. linux-libc-dev (kernel
+# headers, irrelevant inside a container) is filtered out by
+# .github/trivy/ignore-policy.rego; it was over 95% of the findings.
 on:
   schedule:
     # Every Monday 06:00 UTC.
@@ -14,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  security-events: write
 
 concurrency:
   group: setup-devcontainer-image-scan-${{ github.workflow }}-${{ github.ref }}
@@ -27,7 +35,7 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build shared devcontainer image
         run: |
@@ -38,9 +46,19 @@ jobs:
 
       - name: Scan built image for CVEs
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IGNORE_POLICY: .github/trivy/ignore-policy.rego
         with:
           image-ref: setup-devcontainer-image-scan:latest
-          format: table
+          format: sarif
+          output: trivy-results.sarif
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          exit-code: "1"
+          exit-code: "0"
+          limit-severities-for-sarif: true
+
+      - name: Upload results to code scanning
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy-results.sarif
+          category: setup-devcontainer-image

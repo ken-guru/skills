@@ -4,11 +4,15 @@
 # read ~/.gemini/skills, so link that to the shared directory: everything
 # installed there, now or later, is visible to agy with no copy step.
 #
+# Antigravity's own skill-sync does not need this link: `skills` installs
+# `-a antigravity-cli` straight into ~/.gemini/config/skills. The link is for
+# skills other CLIs' syncs (or `npx skills add -g` by hand) put in the shared
+# directory.
+#
 # ~/.gemini/skills is not documented by Google for the CLI (its docs list
 # ~/.gemini/antigravity-cli/skills). It has worked reliably, but if `/skills`
-# in agy ever stops listing synced skills, this is the place to look. Fallbacks,
-# in order: the same link at ~/.gemini/antigravity-cli/skills, then a copy into
-# ~/.gemini/config/skills.
+# in agy ever stops listing shared skills, this is the place to look.
+# Fallback: the same link at ~/.gemini/antigravity-cli/skills.
 #
 # No download and no wipe. Never destroys anything: an empty real directory is
 # replaced (rmdir only removes an empty one); a non-empty directory, or a link

@@ -31,13 +31,13 @@ host, only inside the generated devcontainer.
   starting from `git`/`gh`/`ls`/`cat`, never `rm`/`curl`/raw `bash -c`/a wildcard) as a
   manual, once-per-machine step, since that's the mechanism actually doing the restricting.
   Off by default; only added if accepted during setup.
-- **Skill Source Trust**: if skill sync is accepted, the source(s) you name are re-synced into
-  the Shared Skills Directory (`~/.agents/skills`) on every container start. Nothing is wiped —
-  a skill removed upstream stays until deleted by hand. The real trust decision is the source
-  itself: naming one means trusting its skills unattended, with no per-skill review step, every
-  time the container starts. Off by default. The optional skills link (`~/.gemini/skills` →
-  `~/.agents/skills`) adds no download and no wipe; it only lets `agy` see the same shared
-  directory that Codex and Copilot already read natively. It never removes a non-empty
+- **Skill Source Trust**: if skill sync is accepted, the source(s) you name are wiped and
+  re-synced into `agy`'s own skills directory (`~/.gemini/config/skills`) on every container
+  start. The wipe is one hardcoded path, scoped to that directory. The real trust decision is
+  the source itself: naming one means trusting its skills unattended, with no per-skill review
+  step, every time the container starts. Off by default. The optional skills link
+  (`~/.gemini/skills` → `~/.agents/skills`) adds no download and no wipe; it only lets `agy` see
+  the Shared Skills Directory that Codex and Copilot read natively. It never removes a non-empty
   directory or overrides a link that points elsewhere.
 
 See [ADR-0007](../setup-devcontainer/docs/adr/0007-agent-trust-hub-audit-response.md) for the
@@ -61,12 +61,13 @@ If either file is missing, **refuse** — tell the user to run
   `permissions.allow`-list guidance as a manual, once-per-machine step.
 - **Skills link** (default **yes**, asked whether or not skill sync is
   accepted): make `agy` see the Shared Skills Directory (`~/.agents/skills`,
-  where the `skills` CLI writes every global install for this CLI) by linking
-  `~/.gemini/skills` to it on every container start? Without the link `agy`
-  does not list those skills. It also makes skills you install by hand later
-  with `npx skills add -g` visible immediately. No download, no wipe.
-- **Automatic skill sync**: sync AI-agent skills into the Shared Skills
-  Directory (`~/.agents/skills`) automatically on every container start?
+  where the `skills` CLI writes global installs for Codex, Copilot and other
+  "universal" agents) by linking `~/.gemini/skills` to it on every container
+  start? Without the link `agy` does not list those skills — only its own
+  synced ones. No download, no wipe. If Codex or Copilot sync the same source,
+  `agy` may list a skill twice; decline the link if that bothers you.
+- **Automatic skill sync**: sync AI-agent skills into `agy`'s own skills
+  directory (`~/.gemini/config/skills`) automatically on every container start?
   Same mechanism as the other CLI skills — two ready-made suites
   (`mattpocock/skills`, `ken-guru/skills`) plus any individually named
   skill, validated live via `npx -y skills add <source> --list` before
@@ -114,10 +115,9 @@ scripts/patch-if-absent.sh append .devcontainer/post-start.sh "# --- Antigravity
 `agy` does not read `~/.agents/skills`, but does read `~/.gemini/skills`, which
 this link points there. That location is **not documented by Google for the
 CLI** (its skills page lists `~/.gemini/antigravity-cli/skills`); it has worked
-reliably, but if `/skills` in `agy` ever stops listing synced skills, look
-here first. Fallbacks, in order: the same link at
-`~/.gemini/antigravity-cli/skills`, then a copy into
-`~/.gemini/config/skills` (measured to load with no permission prompt).
+reliably, but if `/skills` in `agy` ever stops listing shared skills, look
+here first. Fallback: the same link at `~/.gemini/antigravity-cli/skills`.
+Skill sync does not depend on this link — see below.
 
 **Skill sync.** Render [templates/post-start-block.sh](templates/post-start-block.sh) with
 `{{SKILLS_SOURCES_COMMANDS}}` substituted to one `npx -y skills add <source>
@@ -128,10 +128,16 @@ here first. Fallbacks, in order: the same link at
 scripts/patch-if-absent.sh append .devcontainer/post-start.sh "# --- Antigravity skill-sync ---" <rendered-block>
 ```
 
+Since `skills` 1.9.0, `-a antigravity-cli` installs to
+`~/.gemini/config/skills` (no longer the Shared Skills Directory), which `agy`
+loads with no permission prompt. The block wipes exactly that directory before
+syncing, so a skill removed upstream disappears on the next start. The weekly
+`setup-devcontainer-skill-sync-drift` workflow fails if `skills` moves it again.
+
 A container that already has an older `# --- Antigravity skill-sync ---`
-block keeps it unchanged (the marker check skips it) — that is fine. Its
-`rm -rf /home/vscode/.gemini/antigravity/skills/*` line acts on a directory
-nothing writes to and is now dead; see step 8.
+block keeps it unchanged (the marker check skips it). Its skills still load,
+but nothing wipes `~/.gemini/config/skills`, and it may carry a dead
+`rm -rf /home/vscode/.gemini/antigravity/skills/*` line; see step 8.
 
 ## 6. Patch `README.md`
 
@@ -147,12 +153,15 @@ verify script exists for this skill; this re-run *is* the verification.
 
 ## 8. Report next steps
 
-Tell the user: rebuild or reopen the container, run `agy` and log in. If the
-skills link was accepted, run `/skills` in `agy` to confirm the synced skills
-are listed. If `.devcontainer/post-start.sh` still contains the line
-`rm -rf /home/vscode/.gemini/antigravity/skills/*` (from an older version of
-this skill), tell them it is now dead and safe to delete by hand — this skill
-never rewrites a block it already wrote. If YOLO was accepted, `agy-yolo` is
+Tell the user: rebuild or reopen the container, run `agy` and log in. If
+skill sync or the skills link was accepted, run `/skills` in `agy` to confirm
+the skills are listed. If `.devcontainer/post-start.sh` has an older
+`# --- Antigravity skill-sync ---` block without the line
+`rm -rf /home/vscode/.gemini/config/skills/* 2>/dev/null || true`, tell them
+to add it above the `npx -y skills add` lines (and delete any
+`rm -rf /home/vscode/.gemini/antigravity/skills/*` line, which is dead) so
+skills removed upstream stop lingering — this skill never rewrites a block it
+already wrote. If YOLO was accepted, `agy-yolo` is
 available in every new terminal — **and**
 walk them through setting up a curated `permissions.allow` list in
 `~/.gemini/antigravity-cli/settings.json` (starting from `git`, `gh`,

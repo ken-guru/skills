@@ -35,25 +35,26 @@ npx -y skills add mattpocock/skills --skill '*' -a claude-code -y --copy -g
 # Codex skills are synced from the configured sources on every start, so
 # the skill set stays current with upstream. The `skills` CLI writes them to
 # the Shared Skills Directory (~/.agents/skills) for every "universal" agent,
-# `codex` included — the same directory Copilot's and Antigravity's
-# skill-sync also write into, so nothing here wipes it (a wipe from one
+# `codex` included — the same directory Copilot's skill-sync also
+# writes into, so nothing here wipes it (a wipe from one
 # CLI's block would delete skills another CLI's block just synced). A skill
 # removed upstream stays until it is deleted by hand. This lives inside the
 # shared config volume, so no separate volume is needed.
 npx -y skills add mattpocock/skills --skill '*' -a codex -y --copy -g
 # --- Antigravity skill-sync ---
-# Antigravity skills are synced from the configured sources on every start, so
-# the skill set stays current with upstream. The `skills` CLI writes them to
-# the Shared Skills Directory (~/.agents/skills) for every "universal" agent,
-# `antigravity-cli` included; agy sees that directory through the skills-link
-# block (a link from ~/.gemini/skills). Nothing is wiped, so a skill removed
-# upstream stays until it is deleted by hand. This lives inside the shared
-# config volume, so no separate volume is needed.
+# Antigravity skills are wiped and reinstalled from the configured sources on
+# every start, so the skill set stays current with upstream instead of
+# persisting a stale copy across rebuilds. The `skills` CLI (1.9.0 and later)
+# writes `-a antigravity-cli` installs to agy's own ~/.gemini/config/skills,
+# which agy loads directly, so the wipe targets exactly that directory. This
+# lives inside the shared config volume, so no separate volume is needed.
 #
 # Trust boundary: the source(s) below were named and accepted during this
 # devcontainer's setup. Every start re-fetches and re-runs their skills
 # unattended, with no per-skill review step — only as trustworthy as the
-# source(s) chosen.
+# source(s) chosen. The wipe itself is scoped to this one directory inside
+# the container; nothing outside it is touched.
+rm -rf /home/vscode/.gemini/config/skills/* 2>/dev/null || true
 npx -y skills add mattpocock/skills --skill '*' -a antigravity-cli -y --copy -g
 # --- Antigravity skills-link ---
 # agy does not read the Shared Skills Directory (~/.agents/skills), where the
@@ -61,11 +62,15 @@ npx -y skills add mattpocock/skills --skill '*' -a antigravity-cli -y --copy -g
 # read ~/.gemini/skills, so link that to the shared directory: everything
 # installed there, now or later, is visible to agy with no copy step.
 #
+# Antigravity's own skill-sync does not need this link: `skills` installs
+# `-a antigravity-cli` straight into ~/.gemini/config/skills. The link is for
+# skills other CLIs' syncs (or `npx skills add -g` by hand) put in the shared
+# directory.
+#
 # ~/.gemini/skills is not documented by Google for the CLI (its docs list
 # ~/.gemini/antigravity-cli/skills). It has worked reliably, but if `/skills`
-# in agy ever stops listing synced skills, this is the place to look. Fallbacks,
-# in order: the same link at ~/.gemini/antigravity-cli/skills, then a copy into
-# ~/.gemini/config/skills.
+# in agy ever stops listing shared skills, this is the place to look.
+# Fallback: the same link at ~/.gemini/antigravity-cli/skills.
 #
 # No download and no wipe. Never destroys anything: an empty real directory is
 # replaced (rmdir only removes an empty one); a non-empty directory, or a link
@@ -97,8 +102,8 @@ unset _agy_skills_link _agy_skills_target
 # Copilot skills are synced from the configured sources on every start, so
 # the skill set stays current with upstream. The `skills` CLI writes them to
 # the Shared Skills Directory (~/.agents/skills) for every "universal" agent,
-# `github-copilot` included — the same directory Codex's and Antigravity's
-# skill-sync also write into, so nothing here wipes it (a wipe from one
+# `github-copilot` included — the same directory Codex's skill-sync also
+# writes into, so nothing here wipes it (a wipe from one
 # CLI's block would delete skills another CLI's block just synced). A skill
 # removed upstream stays until it is deleted by hand. This lives inside the
 # shared config volume, so no separate volume is needed.

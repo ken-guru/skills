@@ -29,7 +29,7 @@ host, only inside the generated devcontainer.
   setup.
 - **Skill Source Trust**: if skill sync is accepted, the source(s) you name are re-synced into
   the Shared Skills Directory (`~/.agents/skills`) on every container start — the same shared
-  directory Codex's and Antigravity's skill-sync also write into. Nothing is wiped — a skill
+  directory Codex's skill-sync also writes into. Nothing is wiped — a skill
   removed upstream stays until deleted by hand. The real trust decision is the source itself:
   naming one means trusting its skills unattended, with no per-skill review step, every time
   the container starts. Off by default.
