@@ -18,7 +18,7 @@
 # digest. If Dependabot is ever paused, refresh manually with:
 #   docker buildx imagetools inspect mcr.microsoft.com/devcontainers/base:ubuntu
 # and replace the sha256 below with the reported (multi-arch index) digest.
-FROM mcr.microsoft.com/devcontainers/base:ubuntu@sha256:b1e3b08610ae0b2599f57c3a492eebc93d1d26dbaefb4a0bad0caa7149e4ec95 AS base
+FROM mcr.microsoft.com/devcontainers/base:ubuntu@sha256:e15941f70f26542ef9b0ef4bb64f88b8ecdfe8c3372e730ab6e405792805e742 AS base
 
 # Node.js — none of the AI CLIs need this themselves (all install as native
 # binaries), but it's kept as a general-purpose amenity for repos whose own
